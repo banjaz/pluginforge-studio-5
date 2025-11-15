@@ -44,9 +44,22 @@ def init_db_safe():
                 create_admin_user()
             return
         
+        # Convert MySQL URL format for SQLAlchemy
+        if database_url.startswith('mysql://'):
+            database_url = database_url.replace('mysql://', 'mysql+pymysql://', 1)
+            print(f"🔌 MySQL database detected - converted to SQLAlchemy format")
+        elif database_url.startswith('postgres://'):
+            database_url = database_url.replace('postgres://', 'postgresql://', 1)
+            print(f"🔌 PostgreSQL database detected - converted to SQLAlchemy format")
+        elif database_url.startswith('postgresql://'):
+            print(f"🔌 PostgreSQL database detected")
+        elif database_url.startswith('mysql+pymysql://'):
+            print(f"🔌 MySQL database detected (SQLAlchemy format)")
+        
         print(f"✓ Connecting to database: {database_url[:50]}...")
         
         # Initialize with provided database URL
+        app.config['SQLALCHEMY_DATABASE_URI'] = database_url
         db.init_app(app)
         
         with app.app_context():

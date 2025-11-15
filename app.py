@@ -53,9 +53,10 @@ if IS_PRODUCTION:
             DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
             print(f"🚀 Production mode: Using PostgreSQL")
         elif DATABASE_URL.startswith('mysql://'):
-            print(f"🚀 Production mode: Using MySQL")
+            DATABASE_URL = DATABASE_URL.replace('mysql://', 'mysql+pymysql://', 1)
+            print(f"🚀 Production mode: Using MySQL (converted to SQLAlchemy format)")
         elif DATABASE_URL.startswith('mysql+pymysql://'):
-            print(f"🚀 Production mode: Using MySQL")
+            print(f"🚀 Production mode: Using MySQL (SQLAlchemy format)")
         else:
             print(f"⚠️ Unknown database format: {DATABASE_URL}")
         
