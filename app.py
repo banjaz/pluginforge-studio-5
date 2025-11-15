@@ -27,7 +27,10 @@ from datetime import datetime, UTC
 from pathlib import Path
 
 # Importa os modelos
-from models import db, User, Plugin, Chat, Message, PluginVersion, init_db
+from models import db, User, Plugin, Chat, Message, PluginVersion
+
+# Importa a função segura de inicialização do banco
+from init_db import init_db_safe
 
 # Inicializa a aplicação Flask
 app = Flask(__name__)
@@ -41,13 +44,26 @@ IS_PRODUCTION = os.getenv('RENDER') == 'true'
 
 # Database configuration
 if IS_PRODUCTION:
-    # Use PostgreSQL on Render
+    # Use database specified in DATABASE_URL (PostgreSQL or MySQL)
     DATABASE_URL = os.getenv('DATABASE_URL', '')
-    # Render uses postgres:// but SQLAlchemy needs postgresql://
-    if DATABASE_URL.startswith('postgres://'):
-        DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
-    app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
-    print(f"🚀 Production mode: Using PostgreSQL")
+    
+    if DATABASE_URL:
+        # Support both PostgreSQL and MySQL
+        if DATABASE_URL.startswith('postgres://'):
+            DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
+            print(f"🚀 Production mode: Using PostgreSQL")
+        elif DATABASE_URL.startswith('mysql://'):
+            print(f"🚀 Production mode: Using MySQL")
+        elif DATABASE_URL.startswith('mysql+pymysql://'):
+            print(f"🚀 Production mode: Using MySQL")
+        else:
+            print(f"⚠️ Unknown database format: {DATABASE_URL}")
+        
+        app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+    else:
+        # No DATABASE_URL provided, use SQLite fallback
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///pluginforge.db'
+        print(f"⚠️ Production mode: SQLite fallback (no DATABASE_URL)")
 else:
     # Use SQLite locally
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///pluginforge.db'
@@ -1855,9 +1871,9 @@ def stripe_webhook():
 # INICIALIZAÇÃO
 # ========================================
 
-# Inicializar banco de dados
+# Inicializar banco de dados com tratamento seguro
 with app.app_context():
-    init_db(app)
+    init_db_safe()
 
 if __name__ == '__main__':
     print("🚀 PluginForge Studio iniciado com sistema completo!")
