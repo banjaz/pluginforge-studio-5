@@ -34,8 +34,8 @@ services:
     healthCheckPath: /
     autoDeploy: true
 
-  # PostgreSQL Database
-  - type: postgres
+  # MySQL Database
+  - type: mysql
     name: pluginforge-db
     databaseName: pluginforge
     user: pluginforge_user
